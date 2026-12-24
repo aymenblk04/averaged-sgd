@@ -20,7 +20,7 @@ points so far. The star is the minimum.*
 
 The algorithm uses $N$ observations, once each, with a constant step $\gamma$, and returns the average $\bar\theta_N$:
 
-$$\theta_n = \theta_{n-1} - \gamma\, g_n, \qquad \gamma = \frac{1}{2R^2\sqrt{N}}, \qquad \bar\theta_N = \frac{1}{N}\sum_{k=0}^{N-1} \theta_k.$$
+$$\theta_n = \theta_{n-1} - \gamma g_n, \qquad \gamma = \frac{1}{2R^2\sqrt{N}}, \qquad \bar\theta_N = \frac{1}{N}\sum_{k=0}^{N-1} \theta_k.$$
 
 **Theorem (Bach, 2014).** Up to a factor that depends on $R \lVert \theta_0 - \theta_{\ast} \rVert$,
 
