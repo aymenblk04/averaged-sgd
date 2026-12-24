@@ -1,0 +1,351 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black]{hyperref}
+\usepackage{xcolor}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\F}{\mathcal F}
+\newcommand{\avg}{\bar\theta_N}
+\newcommand{\opt}{\theta_*}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\why}[1]{&&\text{\small(#1)}}
+\allowdisplaybreaks
+\title{Averaged stochastic gradient descent\\for logistic regression: a complete proof}
+\author{Aymen Belkebir-Mekki}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+Bach~\cite{bach} proved that averaged stochastic gradient descent, with one pass over $N$ observations and a constant step of order
+$1/\sqrt N$, has an excess risk of order $\min(1/\sqrt N,\,1/(\mu N))$ for logistic regression, where $\mu$ is the curvature of the
+risk at its minimum. The step does not depend on $\mu$. This note proves a bound of this form in expectation, with explicit
+constants, using only second moments. It then computes the excess risk exactly in a quadratic model, which explains when the average
+is better than the last iterate.
+\end{abstract}
+
+\section{Setting}
+
+Let $(x,y)$ be a random pair with $x\in\R^d$, $y\in\{-1,1\}$ and $\norm x\le R$ almost surely. The logistic loss is
+$\varphi(u)=\log(1+e^{-u})$ and the \emph{risk} of $\theta\in\R^d$ is
+\[ f(\theta)=\E\,\varphi\bigl(y\ip{x}{\theta}\bigr). \]
+We assume that $f$ has a minimiser $\opt$, and that $\mu$, the smallest eigenvalue of the Hessian $\nabla^2f(\opt)$, is positive.
+The \emph{excess risk} of $\theta$ is $f(\theta)-f(\opt)$.
+
+Let $(x_1,y_1),\dots,(x_N,y_N)$ be independent copies of $(x,y)$. From a fixed $\theta_0\in\R^d$, the algorithm computes, for $n=1,\dots,N$,
+\[ g_n=\varphi'\bigl(y_n\ip{x_n}{\theta_{n-1}}\bigr)\,y_nx_n,\qquad \theta_n=\theta_{n-1}-\gamma g_n,\qquad
+   \gamma=\frac1{2R^2\sqrt N}, \]
+and returns the average $\avg=\frac1N\sum_{k=0}^{N-1}\theta_k$. We write $\F_n$ for the information in the first $n$ observations, and
+$\norm Z_2=(\E\norm Z^2)^{1/2}$ for the $L^2$ norm of a random vector $Z$. The constants of the bounds are
+\begin{equation}\label{eq:const}
+  \delta=\norm{\theta_0-\opt},\qquad D=R^2\delta^2+\tfrac14,\qquad C=D+5\sqrt D+1 .
+\end{equation}
+
+Two facts are used throughout. First, $\varphi'(u)=-1/(1+e^{u})\in(-1,0)$, so $\norm{g_n}\le R$. Second, $(x_n,y_n)$ is independent of
+$\F_{n-1}$, so $\E[g_n\mid\F_{n-1}]=\nabla f(\theta_{n-1})$. The gradient noise $\xi_n=\nabla f(\theta_{n-1})-g_n$ therefore satisfies
+\begin{equation}\label{eq:noise}
+  \E[\xi_n\mid\F_{n-1}]=0 .
+\end{equation}
+
+\begin{theorem}\label{th:main}
+For every $N\ge1$,
+\[ \E f(\avg)-f(\opt)\;\le\;\min\left(\frac{D}{\sqrt N},\ \frac{10}{3}\,\frac{C^2R^2}{\mu N}\right). \]
+\end{theorem}
+
+The first bound is proved in Section~\ref{sec:convex}. The second needs the key lemma (Section~\ref{sec:key}) and the size of the
+gradient at $\avg$ (Section~\ref{sec:grad}). Section~\ref{sec:proof} combines them.
+
+\section{Why the classical result does not apply}\label{sec:classical}
+
+This section recalls the result for strongly convex functions. For this section only, $f$ is a differentiable function, $\mu>0$ is its strong convexity
+constant on the whole space, and the step may vary.
+
+\begin{lemma}[Gradient domination]\label{lem:pl}
+If $f$ is $\mu$-strongly convex with minimiser $\opt$, then $f(\theta)-f(\opt)\le\norm{\nabla f(\theta)}^2/(2\mu)$ for every $\theta$.
+\end{lemma}
+\begin{proof}
+Strong convexity gives, for all $\theta,\theta'$, $f(\theta')\ge f(\theta)+\ip{\nabla f(\theta)}{\theta'-\theta}+\frac\mu2\norm{\theta'-\theta}^2$.
+The right-hand side is smallest at $\theta'=\theta-\nabla f(\theta)/\mu$, where it equals $f(\theta)-\norm{\nabla f(\theta)}^2/(2\mu)$.
+Taking $\theta'=\opt$ on the left gives the claim.
+\end{proof}
+
+\begin{proposition}\label{prop:classical}
+Assume that $f$ is $\mu$-strongly convex, that $\nabla f$ is $L$-Lipschitz, that $\E[g_n\mid\F_{n-1}]=\nabla f(\theta_{n-1})$ and that
+$\E\norm{g_n}^2\le G^2$. With the steps $\gamma_n=1/(\mu n)$, for every $n\ge1$,
+\[ \E f(\theta_n)-f(\opt)\le\frac{LG^2}{2\mu^2n}. \]
+\end{proposition}
+\begin{proof}
+Let $e_n=\E f(\theta_n)-f(\opt)$ and $K=LG^2/(2\mu^2)$. Since $\nabla f$ is $L$-Lipschitz,
+\[ f(\theta_n)\le f(\theta_{n-1})-\gamma_n\ip{\nabla f(\theta_{n-1})}{g_n}+\tfrac L2\gamma_n^2\norm{g_n}^2 . \]
+Taking expectations, first given $\F_{n-1}$, and then using Lemma~\ref{lem:pl},
+\[ e_n\le e_{n-1}-\gamma_n\E\norm{\nabla f(\theta_{n-1})}^2+\tfrac L2\gamma_n^2G^2\le(1-2\mu\gamma_n)e_{n-1}+\tfrac L2\gamma_n^2G^2
+   =\Bigl(1-\frac2n\Bigr)e_{n-1}+\frac K{n^2}. \]
+We show $e_n\le K/n$ by induction. For $n=1$, $e_1\le-e_0+K\le K$. For $n=2$, $e_2\le K/4\le K/2$. For $n\ge3$, the factor $1-2/n$ is
+positive, and $e_{n-1}\le K/(n-1)$ gives
+\[ e_n\le\frac Kn\left(\frac{n-2}{n-1}+\frac1n\right)\le\frac Kn\left(\frac{n-2}{n-1}+\frac1{n-1}\right)=\frac Kn .\qedhere \]
+\end{proof}
+
+This result has two weaknesses for logistic regression. The step requires $\mu$. And its main assumption is false:
+
+\begin{proposition}
+The logistic risk is not strongly convex on $\R^d$.
+\end{proposition}
+\begin{proof}
+For a unit vector $v$, $\ip{v}{\nabla^2f(\theta)v}=\E\bigl[\varphi''(y\ip x\theta)\ip xv^2\bigr]$ with $\varphi''(u)=e^{u}/(1+e^{u})^2\le e^{-|u|}$. Take
+$\theta=tv$ and let $t\to\infty$. The variable $e^{-t|\ip xv|}\ip xv^2$ is at most $R^2$ and tends to $0$ (it is $0$ when $\ip xv=0$), so its
+expectation tends to $0$ by dominated convergence. No positive constant bounds the curvature from below.
+\end{proof}
+
+\section{The key lemma: curvature at one point is enough}\label{sec:key}
+
+The logistic loss is \emph{self-concordant}: its curvature varies slowly, relative to its size.
+
+\begin{lemma}[Self-concordance]\label{lem:sc}
+For every $u\in\R$, $|\varphi'''(u)|\le\varphi''(u)$.
+\end{lemma}
+\begin{proof}
+Let $s=1/(1+e^{-u})\in(0,1)$, so that $s'=s(1-s)$. Then $\varphi'=s-1$, $\varphi''=s(1-s)$ and $\varphi'''=s(1-s)(1-2s)$, and $|1-2s|\le1$.
+\end{proof}
+
+\begin{lemma}[Key lemma]\label{lem:key}
+Let $\theta\in\R^d$. If $\dfrac{R\norm{\nabla f(\theta)}}\mu\le\dfrac34$, then
+$f(\theta)-f(\opt)\le\dfrac{2\norm{\nabla f(\theta)}^2}\mu$.
+\end{lemma}
+\begin{proof}
+The case $\theta=\opt$ is clear. Otherwise let $r=\norm{\theta-\opt}>0$, $S=Rr$, and follow the risk on the segment from $\opt$ to $\theta$:
+\[ h(t)=f\bigl(\opt+t(\theta-\opt)\bigr),\qquad t\in[0,1]. \]
+
+\emph{Step 1: the curvature decreases at most exponentially.} With $u_t=y\ip x{\opt+t(\theta-\opt)}$ and $w=y\ip x{\theta-\opt}$, we have $|w|\le S$ and
+\[ |h'''(t)|=\bigl|\E[\varphi'''(u_t)w^3]\bigr|\le\E[\varphi''(u_t)w^2|w|]\le S\,h''(t). \]
+Hence $\frac{d}{dt}\bigl(e^{St}h''(t)\bigr)=e^{St}\bigl(h'''(t)+S\,h''(t)\bigr)\ge0$, so $h''(t)\ge e^{-St}h''(0)$. Moreover
+$h''(0)=\ip{\theta-\opt}{\nabla^2f(\opt)(\theta-\opt)}\ge\mu r^2$. Therefore $h''(t)\ge\mu r^2e^{-St}$.
+
+\emph{Step 2: a small gradient forces $\theta$ to be close to $\opt$.} Since $\nabla f(\opt)=0$, $h'(0)=0$, and
+\begin{align*}
+ r\norm{\nabla f(\theta)}&\ge\ip{\nabla f(\theta)}{\theta-\opt}=h'(1)\why{Cauchy--Schwarz}\\
+ &=\int_0^1h''(t)\,dt\ge\mu r^2\,\frac{1-e^{-S}}S .\why{Step 1}
+\end{align*}
+Dividing by $r$ and using $S=Rr$ gives
+\begin{equation}\label{eq:key}
+  \norm{\nabla f(\theta)}\ge\mu r\,\frac{1-e^{-S}}S=\frac\mu R\,(1-e^{-S}).
+\end{equation}
+By assumption, the left-hand side is at most $\frac{3\mu}{4R}$. So $1-e^{-S}\le\frac34$, that is $S\le\log4$.
+
+\emph{Step 3: conclusion.} The function $S\mapsto(1-e^{-S})/S$ is decreasing, so for $S\le\log4$ it is at least
+$\frac{3/4}{\log4}\ge0.54\ge\frac12$. Then \eqref{eq:key} gives $r\le2\norm{\nabla f(\theta)}/\mu$. Since $f$ is convex,
+\[ f(\theta)-f(\opt)\le\ip{\nabla f(\theta)}{\theta-\opt}\le r\norm{\nabla f(\theta)}\le\frac{2\norm{\nabla f(\theta)}^2}\mu .\qedhere \]
+\end{proof}
+
+Compared with Lemma~\ref{lem:pl}, the constant is $2$ instead of $\frac12$, but the curvature is used at $\opt$ only. The price is the
+condition on the gradient.
+
+\section{The bound without curvature}\label{sec:convex}
+
+Let $A_N=\frac1N\sum_{k=0}^{N-1}\bigl(f(\theta_k)-f(\opt)\bigr)\ge0$ be the mean excess risk along the path. Since $f$ is convex, Jensen's inequality gives
+\begin{equation}\label{eq:jensen}
+  f(\avg)-f(\opt)\le A_N .
+\end{equation}
+
+\begin{proposition}\label{prop:convex}
+$\E A_N\le\dfrac D{\sqrt N}$ and $\norm{A_N}_2\le\dfrac{D+\sqrt D}{\sqrt N}$. Moreover, $\E\norm{\theta_n-\opt}^2\le\dfrac D{R^2}$ for $0\le n\le N$.
+\end{proposition}
+\begin{proof}
+Expand the square in $\theta_n-\opt=\theta_{n-1}-\opt-\gamma g_n$ and write $g_n=\nabla f(\theta_{n-1})-\xi_n$:
+\begin{align}
+ \norm{\theta_n-\opt}^2
+ &=\norm{\theta_{n-1}-\opt}^2-2\gamma\ip{g_n}{\theta_{n-1}-\opt}+\gamma^2\norm{g_n}^2\notag\\
+ &\le\norm{\theta_{n-1}-\opt}^2-2\gamma\bigl(f(\theta_{n-1})-f(\opt)\bigr)+2\gamma\ip{\xi_n}{\theta_{n-1}-\opt}+\gamma^2R^2,\label{eq:step}
+\end{align}
+because convexity gives $\ip{\nabla f(\theta_{n-1})}{\theta_{n-1}-\opt}\ge f(\theta_{n-1})-f(\opt)$, and $\norm{g_n}\le R$.
+
+\emph{Distance to $\opt$.} The excess risk is nonnegative and, by \eqref{eq:noise}, $\E\ip{\xi_n}{\theta_{n-1}-\opt}=0$. Taking expectations in
+\eqref{eq:step} and iterating,
+\[ \E\norm{\theta_n-\opt}^2\le\delta^2+n\gamma^2R^2\le\delta^2+\frac1{4R^2}=\frac D{R^2}. \]
+
+\emph{Bounds on $A_N$.} Sum \eqref{eq:step} for $n=1,\dots,N$, drop $\norm{\theta_N-\opt}^2\ge0$ and divide by $2\gamma N$:
+\begin{equation}\label{eq:sum}
+  A_N\le\frac{\delta^2}{2\gamma N}+\frac{\gamma R^2}2+\frac1N\sum_{n=1}^N\ip{\xi_n}{\theta_{n-1}-\opt}
+     =\frac D{\sqrt N}+\frac1N\sum_{n=1}^N\ip{\xi_n}{\theta_{n-1}-\opt},
+\end{equation}
+since $\gamma=1/(2R^2\sqrt N)$ gives $\frac{\delta^2}{2\gamma N}=\frac{R^2\delta^2}{\sqrt N}$ and $\frac{\gamma R^2}2=\frac1{4\sqrt N}$. The last sum has mean zero, which gives the bound on
+$\E A_N$.
+
+For the $L^2$ norm, the terms of the sum are uncorrelated by \eqref{eq:noise}, so their variances add up. A variance is at most a second moment, so
+\[ \E\ip{\xi_n}{\theta_{n-1}-\opt}^2\le\E\ip{g_n}{\theta_{n-1}-\opt}^2\le R^2\,\E\norm{\theta_{n-1}-\opt}^2\le D . \]
+The $L^2$ norm of the last term of \eqref{eq:sum} is thus at most $\frac1N\sqrt{ND}=\sqrt{D/N}$. As $A_N\ge0$, the triangle inequality
+gives the result.
+\end{proof}
+
+With \eqref{eq:jensen}, the first half of Theorem~\ref{th:main} is proved: $\E f(\avg)-f(\opt)\le D/\sqrt N$.
+
+\section{Why averaging makes the gradient small}\label{sec:grad}
+
+The key lemma needs the gradient at $\avg$. The path gives the average of the gradients, which is not the gradient at the average. Self-concordance bounds the gap.
+
+\begin{lemma}\label{lem:gap}
+$\displaystyle\Norm{\frac1N\sum_{k=0}^{N-1}\nabla f(\theta_k)-\nabla f(\avg)}\le R\,A_N .$
+\end{lemma}
+\begin{proof}
+Let $a,b\in\R$. Taylor's formula for $\varphi'$, then Lemma~\ref{lem:sc}, then Taylor's formula for $\varphi$ give
+\begin{align*}
+ \bigl|\varphi'(b)-\varphi'(a)-\varphi''(a)(b-a)\bigr|
+ &=\left|\int_a^b(b-s)\varphi'''(s)\,ds\right|\le\int_a^b(b-s)\varphi''(s)\,ds\\
+ &=\varphi(b)-\varphi(a)-\varphi'(a)(b-a).
+\end{align*}
+The inequality also holds for $b<a$, since $(b-s)\,ds$ is then positive on the oriented interval. Apply it with
+$a=y\ip x{\avg}$ and $b=b_k=y\ip x{\theta_k}$, and average over $k$. Since $\frac1N\sum_kb_k=a$, the terms in $b_k-a$ cancel:
+\[ \left|\frac1N\sum_{k=0}^{N-1}\varphi'(b_k)-\varphi'(a)\right|\le\frac1N\sum_{k=0}^{N-1}\varphi(b_k)-\varphi(a). \]
+Here the path $(\theta_k)$ is fixed and $(x,y)$ is a new independent pair. Multiply by $yx$, whose norm is at most $R$, and take the
+expectation over $(x,y)$: the left-hand side of the lemma is at most
+$R\bigl(\frac1N\sum_kf(\theta_k)-f(\avg)\bigr)\le R\,A_N$, because $f(\avg)\ge f(\opt)$.
+\end{proof}
+
+\begin{proposition}\label{prop:grad}
+$\displaystyle\norm{\nabla f(\avg)}_2\le\frac{RC}{\sqrt N}.$
+\end{proposition}
+\begin{proof}
+Since $g_n=(\theta_{n-1}-\theta_n)/\gamma$, the sum of the $g_n$ telescopes. With $\nabla f(\theta_{n-1})=g_n+\xi_n$,
+\[ \frac1N\sum_{k=0}^{N-1}\nabla f(\theta_k)=\frac{\theta_0-\theta_N}{\gamma N}+\frac1N\sum_{n=1}^N\xi_n . \]
+\emph{First term.} By Proposition~\ref{prop:convex}, $\norm{\theta_0-\theta_N}_2\le\delta+\sqrt D/R\le2\sqrt D/R$, and $1/(\gamma N)=2R^2/\sqrt N$.
+Its $L^2$ norm is at most $4R\sqrt D/\sqrt N$.
+
+\emph{Second term.} The $\xi_n$ are uncorrelated and $\E\norm{\xi_n}^2\le\E\norm{g_n}^2\le R^2$. Its $L^2$ norm is at most $R/\sqrt N$.
+
+\emph{Gap.} By Lemma~\ref{lem:gap} and Proposition~\ref{prop:convex}, replacing the average of the gradients by $\nabla f(\avg)$ costs at most
+$R\norm{A_N}_2\le R(D+\sqrt D)/\sqrt N$.
+
+The sum of the three bounds is $R(D+5\sqrt D+1)/\sqrt N=RC/\sqrt N$.
+\end{proof}
+
+So $\norm{\nabla f(\avg)}^2$ is of order $1/N$ in expectation, whatever $\mu$. For the last iterate, the gradient does not become this small: with a
+constant step, $\theta_N$ keeps moving around $\opt$ (Section~\ref{sec:model}).
+
+\section{Proof of the fast rate}\label{sec:proof}
+
+\begin{proof}[Proof of the second half of Theorem~\ref{th:main}]
+Let $\Omega$ be the event $\bigl\{R\norm{\nabla f(\avg)}/\mu\le\frac34\bigr\}$, on which the key lemma applies, and $\Omega^c$ its complement.
+
+\emph{On $\Omega$.} By Lemma~\ref{lem:key} and Proposition~\ref{prop:grad},
+\[ \E\bigl[(f(\avg)-f(\opt))\mathbf 1_{\Omega}\bigr]\le\frac2\mu\,\norm{\nabla f(\avg)}_2^2\le\frac{2\,C^2R^2}{\mu N}. \]
+
+\emph{On $\Omega^c$.} Markov's inequality applied to $\norm{\nabla f(\avg)}^2$ gives
+\[ \Prob(\Omega^c)^{1/2}\le\frac{4R}{3\mu}\,\norm{\nabla f(\avg)}_2\le\frac{4\,CR^2}{3\mu\sqrt N}. \]
+Then, by \eqref{eq:jensen}, the Cauchy--Schwarz inequality and Proposition~\ref{prop:convex},
+\[ \E\bigl[(f(\avg)-f(\opt))\mathbf 1_{\Omega^c}\bigr]\le\E[A_N\mathbf 1_{\Omega^c}]\le\norm{A_N}_2\,\Prob(\Omega^c)^{1/2}
+   \le\frac C{\sqrt N}\cdot\frac{4\,CR^2}{3\mu\sqrt N}=\frac43\,\frac{C^2R^2}{\mu N}, \]
+where we used $D+\sqrt D\le C$. Adding the two parts, $2+\frac43=\frac{10}3$.
+\end{proof}
+
+\begin{remark}[What the bound does not say]
+The constant $C^2$ grows like $(R\delta)^4$, as in Proposition~10 of Bach (2014). The fast bound is the smaller of the two only when
+$\sqrt N\ge\frac{10\,C^2R^2}{3\mu D}$. In the simulated problem of this repository ($R=1$, $\mu=0.026$, $\delta=2$, so $D=4.25$ and $C=15.6$), this means
+$N\ge5\times10^7$. The simulated excess risks are far below the bound: the theorem gives the rate, not the size of the error.
+\end{remark}
+
+\begin{remark}[Difference with the article]
+Bach also controls higher moments and deviation probabilities, which gives stronger statements than a bound in expectation. The proof above
+needs second moments only, because the bad event $\Omega^c$ is handled by Cauchy--Schwarz.
+\end{remark}
+
+\section{Average or last iterate: an exact computation}\label{sec:model}
+
+The theorem is an upper bound for the average. It does not compare it with the last iterate $\theta_N$. We do so in a model where everything can be computed.
+
+\paragraph{Quadratic model.} Near $\opt$, the risk is close to $f(\opt)+\frac12\ip{\theta-\opt}{H(\theta-\opt)}$ with $H=\nabla^2f(\opt)$. We assume that this is exact, and that
+the noises $\xi_n$ are independent, centred, with covariance $H$. This is the covariance of the gradient at $\opt$ when the logistic model is
+true, since then $\E[\varphi'(u)^2\mid x]=\varphi''(u)$ with $u=y\ip x{\opt}$. The step is $\gamma=c/(2R^2\sqrt N)$ with $c>0$; the theorem takes $c=1$. Let $\lambda_1,\dots,\lambda_d>0$ be
+the eigenvalues of $H$, $a_i$ the coordinates of $\theta_0-\opt$ in an orthonormal basis of eigenvectors, and $\rho_i=1-\gamma\lambda_i$, assumed in $(0,1)$.
+
+\begin{proposition}\label{prop:model}
+In the quadratic model,
+\begin{align*}
+ \E f(\avg)-f(\opt)&=\underbrace{\frac12\sum_{i=1}^d\frac{a_i^2(1-\rho_i^N)^2}{\gamma^2N^2\lambda_i}}_{\text{memory of }\theta_0}
+   +\underbrace{\frac1{2N^2}\sum_{i=1}^d\sum_{m=1}^{N-1}(1-\rho_i^m)^2}_{\text{noise}},\\
+ \E f(\theta_N)-f(\opt)&=\underbrace{\frac12\sum_{i=1}^d\lambda_ia_i^2\rho_i^{2N}}_{\text{memory of }\theta_0}
+   +\underbrace{\frac\gamma2\sum_{i=1}^d\frac{\lambda_i(1-\rho_i^{2N})}{2-\gamma\lambda_i}}_{\text{noise}} .
+\end{align*}
+When $N\to\infty$ with $c$ fixed,
+\begin{align*}
+ N\bigl(\E f(\avg)-f(\opt)\bigr)&\longrightarrow\frac{2R^4}{c^2}\sum_{i=1}^d\frac{a_i^2}{\lambda_i}+\frac d2,
+ &\sqrt N\bigl(\E f(\theta_N)-f(\opt)\bigr)&\longrightarrow\frac{c}{8R^2}\sum_{i=1}^d\lambda_i .
+\end{align*}
+\end{proposition}
+\begin{proof}
+The recursion is $\theta_n-\opt=(I-\gamma H)(\theta_{n-1}-\opt)+\gamma\xi_n$. Let $z_{n}$ and $\zeta_{n}$ be the $i$-th coordinates of $\theta_n-\opt$ and
+$\xi_n$, and drop the index $i$. Then $z_n=\rho z_{n-1}+\gamma\zeta_n$ with $\E\zeta_n^2=\lambda$, so
+\[ z_n=\rho^na+\gamma\sum_{j=1}^n\rho^{n-j}\zeta_j . \]
+The excess risk is the sum over $i$ of $\frac\lambda2\E[\,\cdot\,]^2$ of the coordinate.
+
+\emph{Last iterate.} $\E z_N^2=\rho^{2N}a^2+\gamma^2\lambda\sum_{m=0}^{N-1}\rho^{2m}=\rho^{2N}a^2+\gamma^2\lambda\frac{1-\rho^{2N}}{1-\rho^2}$, and
+$1-\rho^2=\gamma\lambda(2-\gamma\lambda)$.
+
+\emph{Average.} Exchange the two sums. Noise $\zeta_j$ enters $z_n$ for $n=j,\dots,N-1$, with total weight $\gamma\sum_{m=0}^{N-1-j}\rho^m=\gamma\frac{1-\rho^{N-j}}{1-\rho}=\frac{1-\rho^{N-j}}\lambda$. Hence
+\[ \frac1N\sum_{n=0}^{N-1}z_n=\frac{a(1-\rho^N)}{\gamma\lambda N}+\frac1{\lambda N}\sum_{j=1}^{N-1}(1-\rho^{N-j})\zeta_j . \]
+Take the second moment, multiply by $\lambda/2$ and set $m=N-j$.
+
+\emph{Limits.} Here $\gamma\to0$ and $\gamma N=c\sqrt N/(2R^2)\to\infty$, so $\rho^N\le e^{-\gamma\lambda N}$ tends to $0$ faster than any power of $N$. For the average, $\gamma^2N^2=c^2N/(4R^4)$ gives the first term. For the second,
+$0\le1-(1-\rho^m)^2\le2\rho^m$ and $\sum_m\rho^m\le1/(\gamma\lambda)=O(\sqrt N)$, so $\frac1N\sum_m(1-\rho^m)^2\to1$. For the last iterate, the noise term is equivalent to $\frac\gamma4\sum_i\lambda_i$.
+\end{proof}
+
+\paragraph{Reading the result.}
+\begin{itemize}
+\item \textbf{Noise.} The average divides the noise by $N$: its share is $d/(2N)$, the asymptotic excess risk of the maximum likelihood estimator, for any $c$ and $\mu$ (see~\cite{pj}).
+  The last iterate keeps a noise of order $\gamma$, that is $1/\sqrt N$.
+\item \textbf{Memory of the start.} The last iterate forgets $\theta_0$ exponentially fast, the average only like $1/N$. With a small step and small eigenvalues, this term is large.
+\item \textbf{Size of the step.} Increasing $c$ divides the memory term of the average by $c^2$ and leaves its noise term unchanged. The model does not see the limit
+  of this: when $\gamma$ is large, the path leaves the region where $f$ is almost quadratic.
+\end{itemize}
+
+\paragraph{Application to the simulations} ($d=5$, $R=1$, $\mu=0.026$, $\theta_0=0$, $\norm{\opt}=2$). The limits above are
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+& average & last iterate & equal when $N$ is about\\
+\midrule
+step of the theorem, $c=1$ & $(301.7+2.5)/N$ & $0.0194/\sqrt N$ & $2.4\times10^{8}$\\
+step 10 times larger, $c=10$ & $(3.0+2.5)/N$ & $0.194/\sqrt N$ & $8.1\times10^{2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With $c=1$, almost all the error of the average comes from the starting point. This is why the average is behind the last iterate in the simulations, up to the largest $N$
+tested ($300{,}000$). Figure~\ref{fig:model} compares the exact formulas of Proposition~\ref{prop:model} with the simulated logistic regression.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=\linewidth]{../figures/model.png}
+\caption{Excess risk: quadratic model (lines) and simulated logistic regression, mean of 200 runs (points). The model has no fitted parameter.}\label{fig:model}
+\end{figure}
+
+\section{Numerical check}
+
+The script \texttt{simulations/check\_theory.py} computes both sides of each inequality on the simulated problem, where $f$, $\nabla f$, $\opt$ and $\mu$ are exact (40 runs per value of $N$):
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{$N=100$} & \multicolumn{2}{c}{$N=1000$} & \multicolumn{2}{c}{$N=4000$}\\
+& value & bound & value & bound & value & bound\\
+\midrule
+$\E f(\avg)-f(\opt)$, convex bound & 0.053 & 0.43 & 0.037 & 0.13 & 0.024 & 0.067\\
+$\norm{A_N}_2$ & 0.053 & 0.63 & 0.038 & 0.20 & 0.026 & 0.10\\
+$\norm{\nabla f(\avg)}_2$ & 0.060 & 1.6 & 0.050 & 0.49 & 0.039 & 0.25\\
+\bottomrule
+\end{tabular}
+\end{center}
+A numerical check cannot replace a proof, but it would reveal a wrong constant if the bounds were tight. Here they are not: the proof is what guarantees them.
+
+\begin{thebibliography}{9}
+\bibitem{bach} F.~Bach. Adaptivity of averaged stochastic gradient descent to local strong convexity for logistic regression. \emph{Journal of Machine Learning Research}, 15:595--627, 2014.
+\bibitem{pj} B.~T.~Polyak and A.~B.~Juditsky. Acceleration of stochastic approximation by averaging. \emph{SIAM Journal on Control and Optimization}, 30(4):838--855, 1992.
+\end{thebibliography}
+\end{document}

@@ -5,7 +5,7 @@ Can an algorithm that reads each observation once learn at the best rate, withou
 **[Open the interactive demo](https://aymenblk04.github.io/averaged-sgd/)**
 
 This repository illustrates a theorem of Francis Bach (2014) on logistic regression, with an
-interactive demo and simulations that test the theorem and its key lemma.
+interactive demo, simulations and a [complete proof](theory/analysis.pdf).
 It extends a presentation I gave of the article in a course on high-dimensional learning.
 
 ![Path of stochastic gradient descent and of its average, with the excess risk](figures/averaging.gif)
@@ -58,7 +58,31 @@ Among 12,000 points $\theta$, the bound holds for the 3,356 that satisfy the con
 Without the condition it can be false, by a factor of up to about 90: some condition is needed, but 3/4 is cautious: the first failure
 appears at 3.5 in this experiment.
 
-## 4. Reproduce
+## 4. Mathematical analysis
+
+**[Read the complete proof (PDF, 7 pages)](theory/analysis.pdf)**
+
+The note proves the theorem line by line, in expectation and with explicit constants. With $D = R^2 \lVert \theta_0 - \theta_{\ast} \rVert^2 + 1/4$ and $C = D + 5\sqrt{D} + 1$:
+
+$$\mathbb{E} f(\bar\theta_N) - f(\theta_{\ast}) \le \min\left(\frac{D}{\sqrt{N}},\ \frac{10}{3} \frac{C^2 R^2}{\mu N}\right).$$
+
+| Step | What is proved |
+|---|---|
+| Classical result | Rate $1/n$ with the step $1/(\mu n)$, and why its assumption fails for logistic regression |
+| Key lemma | A small gradient gives a small excess risk, using the curvature at the minimum only |
+| Convex bound | Rate $1/\sqrt{N}$, without curvature |
+| Role of the average | The gradient at the average is of order $1/\sqrt{N}$: noises average out, steps telescope, self-concordance controls the rest |
+| Fast rate | Key lemma when the gradient is small, Cauchy–Schwarz otherwise |
+| Average or last iterate | Exact excess risks of both in a quadratic model |
+
+The last step explains the simulations. The average divides the noise by $N$, but it forgets the starting point only like $1/N$. With the
+step of the theorem, that memory is 99% of its limiting error in our example, and the model puts the crossover with the last iterate near $N = 2 \times 10^8$.
+
+![Excess risk in the quadratic model and in the simulations](figures/model.png)
+
+*Lines: exact formulas of the quadratic model, nothing is fitted. Points: simulated logistic regression.*
+
+## 5. Reproduce
 
 ```bash
 pip install -r requirements.txt
@@ -73,6 +97,10 @@ python simulations/lemma.py
 ```
 
 ```bash
+python simulations/check_theory.py
+```
+
+```bash
 python simulations/figures.py
 ```
 
@@ -80,13 +108,15 @@ python simulations/figures.py
 |---|---|
 | `docs/index.html` | Interactive demo, one file, nothing to install |
 | `simulations/problem.py` | Logistic regression with exact risk, and the algorithm |
+| `simulations/check_theory.py` | Numerical check of each inequality of the note, and the quadratic model |
+| `theory/` | Proofs, PDF and LaTeX source |
 | `simulations/results/` | Numbers behind the figures |
 
-## 5. Limitations
+## 6. Limitations
 
 - One simulated problem in dimension 5; the factor 10 on the step was chosen for this problem.
 - The step depends on $N$, which must be fixed in advance.
-- The simulations illustrate the theorem; they do not prove it.
+- The bounds hold but are far from tight: the theorem gives a rate, not a good estimate of the error.
 
 ## Reference
 

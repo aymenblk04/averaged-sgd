@@ -62,6 +62,28 @@ def lemma():
     fig.savefig(OUT / "lemma.png", dpi=170)
 
 
+def model():
+    """Simulated excess risks (points) against the quadratic model of theory/analysis.pdf (lines)."""
+    from check_theory import quadratic
+    rows = list(csv.DictReader(open(HERE / "results" / "rates.csv")))
+    N = np.unique(np.geomspace(100, 3e5, 40).astype(int))
+    fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.9), sharey=True)
+    for ax, c, title in zip(axes, (1, 10), ("Step of the theorem", "Step 10 times larger")):
+        q = np.array([quadratic(c, n)[:2] for n in N])
+        for k, m, col, lab in ((0, "average", BLUE, "Average"), (1, "last", ORANGE, "Last iterate")):
+            p = np.array([(float(r["N"]), float(r["excess"])) for r in rows if r["method"] == m and int(r["c"]) == c])
+            ax.plot(N, q[:, k], color=col, lw=2, label=lab + ", model")
+            ax.plot(*p.T, "o", color=col, ms=6, mec="white", mew=1, label=lab + ", simulated")
+        ax.set(xscale="log", yscale="log", xlabel="number of observations N")
+        ax.set_title(title, loc="left", fontsize=12)
+        ax.grid(color=GRID, lw=.7)
+        ax.set_axisbelow(True)
+        ax.legend(loc="lower left", fontsize=9)
+    axes[0].set_ylabel("excess risk")
+    fig.tight_layout()
+    fig.savefig(OUT / "model.png", dpi=170)
+
+
 def animation(N=2000, c=10, frames=90):
     pb, rng = Logistic(d=2, K=1500, seed=1), np.random.default_rng(5)
     th, path, g = np.zeros(2), [np.zeros(2)], c / (2 * np.sqrt(N))
@@ -109,4 +131,5 @@ def animation(N=2000, c=10, frames=90):
 if __name__ == "__main__":
     rates()
     lemma()
+    model()
     animation()
