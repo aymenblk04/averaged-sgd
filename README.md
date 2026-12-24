@@ -2,8 +2,10 @@
 
 Can an algorithm that reads each observation once learn at the best rate, without knowing how curved the problem is?
 
+**[Open the interactive demo](https://aymenblk04.github.io/averaged-sgd/)**
+
 This repository illustrates a theorem of Francis Bach (2014) on logistic regression, with an
-**interactive demo** (`docs/index.html`, open it in a browser) and simulations that test the theorem and its key lemma.
+interactive demo and simulations that test the theorem and its key lemma.
 It extends a presentation I gave of the article in a course on high-dimensional learning.
 
 ![Path of stochastic gradient descent and of its average, with the excess risk](figures/averaging.gif)
