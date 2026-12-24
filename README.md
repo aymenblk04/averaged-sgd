@@ -14,24 +14,24 @@ points so far. The star is the minimum.*
 ## 1. The theorem
 
 - $(x, y)$ is an observation, with $\lVert x \rVert \le R$ and $y \in \{-1, 1\}$.
-- $f(\theta) = \mathbb{E} \log(1 + e^{-y \langle \theta, x \rangle})$ is the **risk** of the parameter $\theta$, and $\theta_*$ its minimiser.
-- $\mu > 0$ is the smallest eigenvalue of the Hessian $\nabla^2 f(\theta_*)$: the **curvature at the minimum**.
+- $f(\theta) = \mathbb{E} \log(1 + e^{-y \langle \theta, x \rangle})$ is the **risk** of the parameter $\theta$, and $\theta_{\ast}$ its minimiser.
+- $\mu > 0$ is the smallest eigenvalue of the Hessian $\nabla^2 f(\theta_{\ast})$: the **curvature at the minimum**.
 - $g_n$ is the gradient of the loss of the $n$-th observation at $\theta_{n-1}$.
 
 The algorithm uses $N$ observations, once each, with a constant step $\gamma$, and returns the average $\bar\theta_N$:
 
 $$\theta_n = \theta_{n-1} - \gamma\, g_n, \qquad \gamma = \frac{1}{2R^2\sqrt{N}}, \qquad \bar\theta_N = \frac{1}{N}\sum_{k=0}^{N-1} \theta_k.$$
 
-**Theorem (Bach, 2014).** Up to a factor that depends on $R \lVert \theta_0 - \theta_* \rVert$,
+**Theorem (Bach, 2014).** Up to a factor that depends on $R \lVert \theta_0 - \theta_{\ast} \rVert$,
 
-$$\mathbb{E} f(\bar\theta_N) - f(\theta_*) \lesssim \min\left(\frac{1}{\sqrt{N}},\ \frac{R^2}{\mu N}\right).$$
+$$\mathbb{E} f(\bar\theta_N) - f(\theta_{\ast}) \lesssim \min\left(\frac{1}{\sqrt{N}},\ \frac{R^2}{\mu N}\right).$$
 
 The step does not use $\mu$: the algorithm **adapts** to the curvature. The classical step $1/(\mu n)$ needs to know it, and
 assumes that $f$ is strongly convex everywhere, which is false for logistic regression.
 
 ## 2. Simulations
 
-Everything is simulated from a known model, so $\theta_*$, $\mu$ and the excess risk $f(\theta) - f(\theta_*)$ are exact.
+Everything is simulated from a known model, so $\theta_{\ast}$, $\mu$ and the excess risk $f(\theta) - f(\theta_{\ast})$ are exact.
 Dimension 5, $R = 1$, $\mu = 0.026$, 200 runs per point; bars are 95% Monte Carlo errors.
 
 ![Excess risk against the number of observations for several step sizes](figures/rates.png)
@@ -45,9 +45,9 @@ Dimension 5, $R = 1$, $\mu = 0.026$, 200 runs per point; bars are 95% Monte Carl
 
 ## 3. The key lemma
 
-**Lemma.** If $R \lVert \nabla f(\theta) \rVert / \mu \le 3/4$, then $f(\theta) - f(\theta_*) \le 2 \lVert \nabla f(\theta) \rVert^2 / \mu$.
+**Lemma.** If $R \lVert \nabla f(\theta) \rVert / \mu \le 3/4$, then $f(\theta) - f(\theta_{\ast}) \le 2 \lVert \nabla f(\theta) \rVert^2 / \mu$.
 
-A small gradient means a small excess risk, using the curvature at $\theta_*$ only. The reason is that the curvature of the logistic
+A small gradient means a small excess risk, using the curvature at $\theta_{\ast}$ only. The reason is that the curvature of the logistic
 loss cannot collapse: along a segment, it decreases at most exponentially (self-concordance).
 
 ![Ratio of the excess risk to the bound of the lemma, for 12,000 points](figures/lemma.png)
