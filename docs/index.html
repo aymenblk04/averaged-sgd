@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Averaged stochastic gradient descent</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--mut:#666;--grid:#e5e5e5;--line:#d4d9de;--avg:#257de0;--last:#f47230;--soft:#f5f7f9;--cont:190,203,216}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--mut:#9c9c9c;--grid:#333;--line:#444;--avg:#338ced;--last:#e76624;--soft:#232323;--cont:80,92,104}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:22px;margin:56px 0 6px}
+p{max-width:70ch;margin:8px 0}
+.mut{color:var(--mut)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px}
+@media(max-width:760px){.row{grid-template-columns:1fr}}
+canvas,svg{display:block;width:100%;touch-action:pan-y}
+#path{aspect-ratio:1/.86}
+.cap{font-size:14px;font-weight:600;margin:0 0 6px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin:18px 0 4px;padding:14px 16px;background:var(--soft);border-radius:8px}
+.ctl label{display:block;font-size:14px;flex:1 1 200px}
+.ctl output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--avg)}
+button{font:600 15px inherit;font-family:inherit;padding:9px 16px;border:0;border-radius:6px;background:var(--avg);color:#fff;cursor:pointer}
+button.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--avg);outline-offset:2px}
+.leg{display:flex;gap:20px;font-size:14px;margin:10px 0 0;flex-wrap:wrap}
+.leg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+svg text{font:12px system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.read{font-variant-numeric:tabular-nums;min-height:3.2em;font-size:15px}
+table{border-collapse:collapse;font-size:15px;margin-top:10px}td{padding:5px 18px 5px 0;border-bottom:1px solid var(--grid)}td:last-child{font-variant-numeric:tabular-nums;font-weight:600;padding-right:0}
+a{color:var(--avg)}
+.f{font-family:Cambria,"Times New Roman",serif;font-style:italic;font-size:1.06em;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Learning from each observation once, then averaging</h1>
+<p>Stochastic gradient descent reads one observation at a time and moves a little. The path is noisy.
+Francis Bach (2014) proved that, for logistic regression, the <b>average</b> of the path converges fast when the risk is curved at its minimum, without having to know that curvature.</p>
+
+<h2>1. Watch one run</h2>
+<p>The risk <span class="f">f(θ)</span> is the expected logistic loss of a classifier with two parameters <span class="f">θ</span>. The curves are its level lines and the star is its minimum <span class="f">θ*</span>.
+Each step uses one new observation. Here everything is simulated, so the <b>excess risk</b> <span class="f">f(θ) − f(θ*)</span> is known exactly.</p>
+<div class="ctl">
+<label>Observations <span class="f">N</span>: <output id="oN"></output><input id="N" type="range" min="2" max="4.3" step=".05" value="3.3"></label>
+<label>Step size: <output id="oC"></output><input id="C" type="range" min="-2" max="5" step=".5" value="3.5"></label>
+<label>Curvature <span class="f">μ</span> at the minimum: <output id="oM"></output><input id="M" type="range" min=".15" max="1" step=".05" value="1"></label>
+<span><button id="run">New run</button> <button id="th" class="alt">Step of the theorem</button></span>
+</div>
+<div class="leg"><span><i style="background:var(--last)"></i>current point (last iterate)</span><span><i style="background:var(--avg)"></i>average of all points so far</span></div>
+<div class="row">
+<div><p class="cap">Path in the parameter plane</p><canvas id="path" role="img" aria-label="Path of stochastic gradient descent and of its average"></canvas></div>
+<div><p class="cap">Excess risk along the run</p><svg id="curve" viewBox="0 0 500 430" role="img" aria-label="Excess risk against observations used"></svg></div>
+</div>
+<p class="read" id="r1" aria-live="polite"></p>
+
+<h2>2. How fast does it learn?</h2>
+<p>The same experiment for several values of <span class="f">N</span>, averaged over 100 runs, with the step and curvature chosen above.
+On these axes a rate <span class="f">1/N</span> is a line of slope −1 and <span class="f">1/√N</span> a line of slope −1/2.</p>
+<div class="row">
+<div><svg id="rates" viewBox="0 0 500 380" role="img" aria-label="Mean excess risk against N"></svg></div>
+<div><p class="read" id="r2" aria-live="polite"></p>
+<p><b>Try this.</b> With the step of the theorem, the average is behind: it still remembers the starting point. Multiply the step by 10 or so and the average follows the slope −1, while the last iterate stays noisy. The theorem gives the rate, not the best constant.</p></div>
+</div>
+
+<h2>3. Why curvature at one point is enough</h2>
+<p>Logistic regression is flat far from the minimum, so it is not strongly convex. But its curvature <span class="f">f″</span> cannot collapse: it stays above <span class="f">μ e<sup>−|θ−θ*|</sup></span>, the dashed curve. This follows from a property called self-concordance.
+It gives the key lemma, here with one parameter and <span class="f">R = 1</span>:</p>
+<p style="margin-left:1.2em">if <span class="f">|f′(θ)| / μ ≤ 3/4</span>, then <span class="f">f(θ) − f(θ*) ≤ 2 f′(θ)² / μ</span>.</p>
+<div class="ctl">
+<label>Position <span class="f">θ</span>: <output id="oT"></output><input id="T" type="range" min="-6" max="6" step=".05" value="0.5"></label>
+<label>Minimum <span class="f">θ*</span>: <output id="oS"></output><input id="S" type="range" min="-2.5" max="2.5" step=".1" value="1"></label>
+<span><button id="brk" class="alt">Show a case where the bound fails</button></span>
+</div>
+<div class="row">
+<div><p class="cap">Curvature f″ and its lower bound</p><svg id="curv" viewBox="0 0 500 320" role="img" aria-label="Curvature of the risk and its exponential lower bound"></svg></div>
+<div><table id="tab"></table><p class="read" id="r3" aria-live="polite"></p></div>
+</div>
+
+<h2>Setting</h2>
+<p class="mut">Points <span class="f">x</span> are uniform on 600 fixed points with norm at most <span class="f">R = 1</span>; labels follow the logistic model with parameter <span class="f">θ*</span>. The run starts at 0. The step is constant, <span class="f">γ = c / (2R²√N)</span>, and the theorem takes <span class="f">c = 1</span>. <span class="f">μ</span> is the smallest eigenvalue of the Hessian of <span class="f">f</span> at <span class="f">θ*</span>.</p>
+<p class="mut">F. Bach, <a href="https://jmlr.org/papers/v15/bach14a.html">Adaptivity of averaged stochastic gradient descent to local strong convexity for logistic regression</a>, JMLR 15, 2014.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sig=u=>1/(1+Math.exp(-u)),lse=u=>u>30?u:Math.log1p(Math.exp(u));
+const sup=n=>String(n).replace(/./g,c=>({'-':'⁻'}[c]||'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]));
+const sci=v=>v>=.001?v.toPrecision(2):v.toExponential(1).replace(/e([+-]\d+)/,(_,e)=>' × 10'+sup(+e));
+// --- problem -------------------------------------------------------------
+const K=600,STAR=[1.41,-1.41];let base=[],s0=7;
+const rnd=()=>{s0=(s0*16807)%2147483647;return s0/2147483647};
+for(let i=0;i<K;i++){const r=Math.sqrt(rnd()),a=2*Math.PI*rnd();base.push([r*Math.cos(a),r*Math.sin(a)])}
+let X,P,mu,fstar;
+function risk(a,b){let s=0;for(let i=0;i<K;i++){const u=a*X[2*i]+b*X[2*i+1];s+=P[i]*lse(-u)+(1-P[i])*lse(u)}return s/K}
+function build(flat){X=new Float64Array(2*K);P=new Float64Array(K);let h=0,k=0,l=0;
+  for(let i=0;i<K;i++){const x=base[i][0],y=base[i][1]*flat;X[2*i]=x;X[2*i+1]=y;const p=P[i]=sig(STAR[0]*x+STAR[1]*y),w=p*(1-p)/K;h+=w*x*x;k+=w*x*y;l+=w*y*y}
+  mu=(h+l)/2-Math.hypot((h-l)/2,k);fstar=risk(...STAR)}
+function sgd(N,c,rec){const g=c/(2*Math.sqrt(N));let a=0,b=0,ma=0,mb=0;
+  for(let n=1;n<=N;n++){ma+=(a-ma)/n;mb+=(b-mb)/n;const i=Math.random()*K|0,x=X[2*i],y=X[2*i+1],e=g*(sig(a*x+b*y)-(Math.random()<P[i]));a-=e*x;b-=e*y;if(rec)rec(n,a,b,ma,mb)}
+  return[a,b,ma,mb]}
+// --- charts ----------------------------------------------------------------
+function logChart(svg,W,H,x0,x1,y0,y1,xl){const m={l:54,r:14,t:12,b:44},lx=Math.log10,
+  px=v=>m.l+(lx(v)-lx(x0))/(lx(x1)-lx(x0))*(W-m.l-m.r),py=v=>m.t+(lx(y1)-lx(Math.min(Math.max(v,y0),y1)))/(lx(y1)-lx(y0))*(H-m.t-m.b);let o='';
+  for(let e=Math.ceil(lx(y0)-1e-9);e<=lx(y1)+1e-9;e++){const y=py(10**e);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${m.l-8}" y="${y+4}" text-anchor="end">10${sup(e)}</text>`}
+  for(let e=Math.ceil(lx(x0)-1e-9);e<=lx(x1)+1e-9;e++)o+=`<text x="${px(10**e)}" y="${H-m.b+20}" text-anchor="middle">${(10**e).toLocaleString('en')}</text>`;
+  o+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle">${xl}</text>`;return{px,py,o}}
+const poly=(pts,c,w,x='')=>`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(${c})" stroke-width="${w}" stroke-linejoin="round" ${x}/>`;
+// --- 1. one run -------------------------------------------------------------
+const cv=$('path'),ctx=cv.getContext('2d');let back,view,run,raf;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const Nof=()=>Math.round(10**+$('N').value/10)*10,Cof=()=>2**+$('C').value;
+function background(){const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=w*.86;cv.width=w*d;cv.height=h*d;
+  let p=run.p,a0=-.3,a1=1.9,b0=-1.9,b1=.3;for(const q of p){a0=Math.min(a0,q[1]);a1=Math.max(a1,q[1]);b0=Math.min(b0,q[2]);b1=Math.max(b1,q[2])}
+  let s=Math.max((a1-a0)*1.12/w,(b1-b0)*1.12/h),ca=(a0+a1)/2,cb=(b0+b1)/2;
+  view={X:a=>w/2+(a-ca)/s,Y:b=>h/2-(b-cb)/s,w,h,d};
+  back=document.createElement('canvas');back.width=cv.width;back.height=cv.height;const g=back.getContext('2d');g.scale(d,d);
+  const nx=72,ny=62,Z=[];for(let j=0;j<=ny;j++){Z.push([]);for(let i=0;i<=nx;i++)Z[j].push(risk(ca+(i/nx-.5)*w*s,cb-(j/ny-.5)*h*s)-fstar)}
+  const top=Math.max(...Z.map(r=>Math.max(...r))),cw=w/nx,ch=h/ny;g.lineWidth=1;
+  for(let l=0;l<11;l++){const v=5e-4*(top/5e-4)**(l/11);g.strokeStyle=`rgb(${css('--cont')})`;g.beginPath();
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=[Z[j][i],Z[j][i+1],Z[j+1][i+1],Z[j+1][i]],e=[],c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+      for(let k=0;k<4;k++){const u=q[k],t=q[(k+1)%4];if((u<v)!==(t<v)){const r=(v-u)/(t-u),A=c[k],B=c[(k+1)%4];e.push([(A[0]+r*(B[0]-A[0]))*cw,(A[1]+r*(B[1]-A[1]))*ch])}}
+      for(let k=0;k+1<e.length;k+=2){g.moveTo(...e[k]);g.lineTo(...e[k+1])}}g.stroke()}}
+function star(x,y,r){ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k%2?r*.42:r;ctx.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}ctx.closePath();ctx.fill()}
+function draw(m){const{X:x,Y:y,w,h,d}=view,p=run.p;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(back,0,0);ctx.scale(d,d);
+  const L=(i,c,W,al)=>{ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=W;ctx.lineJoin='round';ctx.beginPath();for(let k=0;k<m;k++)ctx.lineTo(x(p[k][i]),y(p[k][i+1]));ctx.stroke();ctx.globalAlpha=1};
+  L(1,css('--last'),1,.75);L(3,css('--avg'),3,1);const q=p[m-1];ctx.fillStyle=css('--ink');star(x(STAR[0]),y(STAR[1]),9);ctx.font='italic 15px Cambria,serif';ctx.fillText('θ*',x(STAR[0])+12,y(STAR[1])-8);
+  for(const[i,c]of[[1,'--last'],[3,'--avg']]){ctx.beginPath();ctx.arc(x(q[i]),y(q[i+1]),5.5,0,7);ctx.fillStyle=css(c);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=css('--bg');ctx.stroke()}
+  const e=run.e.filter(r=>r[0]<=q[0]),ch=run.ch;$('curve').innerHTML=ch.o+poly(e.map(r=>[ch.px(r[0]),ch.py(r[1])]),'--last',1.5)+poly(e.map(r=>[ch.px(r[0]),ch.py(r[2])]),'--avg',2.5)}
+function newRun(){cancelAnimationFrame(raf);const N=Nof(),every=Math.max(1,Math.floor(N/1500));run={p:[],e:[]};let nx=1;
+  sgd(N,Cof(),(n,a,b,ma,mb)=>{if(n%every==0||n==N)run.p.push([n,a,b,ma,mb]);if(n>=nx||n==N){run.e.push([n,Math.max(risk(a,b)-fstar,1e-9),Math.max(risk(ma,mb)-fstar,1e-9)]);nx=Math.max(n+1,n*1.035)}});
+  let lo=Math.min(...run.e.map(r=>Math.min(r[1],r[2])));lo=Math.max(10**Math.floor(Math.log10(lo)),1e-6);let hi=10**Math.ceil(Math.log10(Math.max(...run.e.map(r=>Math.max(r[1],r[2])))));
+  run.ch=logChart($('curve'),500,430,1,N,lo,hi,'observations used');background();$('r1').textContent='';
+  const end=()=>{const r=run.e[run.e.length-1];$('r1').innerHTML=`After ${N.toLocaleString('en')} observations, the excess risk is <b>${sci(r[2])}</b> for the average and <b>${sci(r[1])}</b> for the last iterate. This is one random run; section 2 averages over 100.`};
+  if(still){draw(run.p.length);end();return}
+  let t0;const T=5500,f=t=>{t0??=t;const u=Math.min((t-t0)/T,1);draw(Math.max(2,Math.round(run.p.length*u**1.7)));u<1?raf=requestAnimationFrame(f):end()};raf=requestAnimationFrame(f)}
+// --- 2. rates ------------------------------------------------------------------
+let job=0;function rates(){const id=++job,Ns=[64,128,256,512,1024,2048,4096,8192,16384],res=[];$('r2').textContent='Computing…';
+  const step=()=>{if(id!==job)return;const N=Ns[res.length];let a=0,l=0;for(let r=0;r<100;r++){const t=sgd(N,Cof());l+=risk(t[0],t[1])-fstar;a+=risk(t[2],t[3])-fstar}res.push([N,l/100,a/100]);show();res.length<Ns.length?setTimeout(step,0):fin()};
+  const show=()=>{const v=res.flatMap(r=>[r[1],r[2]]),lo=10**Math.floor(Math.log10(Math.min(...v,1e-3))),hi=10**Math.ceil(Math.log10(Math.max(...v))),c=logChart($('rates'),500,380,50,20000,lo,hi,'number of observations N');let o=c.o;
+    const q=res[res.length-1];for(const[s,i,t]of[[-1,2,'slope −1'],[-.5,1,'slope −1/2']]){const y=n=>q[i]*(n/q[0])**s,a=q[0]/12,off=i==2?.38:2.6;if(res.length==Ns.length){o+=`<line x1="${c.px(a)}" y1="${c.py(y(a)*off)}" x2="${c.px(q[0])}" y2="${c.py(q[i]*off)}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="${c.px(a)-5}" y="${c.py(y(a)*off)+4}" text-anchor="end">${t}</text>`}}
+    for(const[i,k]of[[1,'--last'],[2,'--avg']]){o+=poly(res.map(r=>[c.px(r[0]),c.py(r[i])]),k,2);for(const r of res)o+=`<circle cx="${c.px(r[0])}" cy="${c.py(r[i])}" r="4.5" fill="var(${k})" stroke="var(--bg)" stroke-width="2"/>`}
+    for(const r of res)o+=`<rect x="${c.px(r[0])-22}" y="0" width="44" height="336" fill="transparent" data-k="${r[0]}"><title>N = ${r[0]}\naverage: ${sci(r[2])}\nlast iterate: ${sci(r[1])}</title></rect>`;$('rates').innerHTML=o};
+  const fin=()=>{const n=res.length,sl=i=>(Math.log(res[n-1][i]/res[n-4][i])/Math.log(res[n-1][0]/res[n-4][0])).toFixed(2).replace('-','−'),q=res[n-1];
+    $('r2').innerHTML=`Slope over the last four points: <b style="color:var(--avg)">${sl(2)}</b> for the average, <b style="color:var(--last)">${sl(1)}</b> for the last iterate.<br>At N = 16,384 the ${q[2]<q[1]?'average':'last iterate'} is ${(Math.max(q[1],q[2])/Math.min(q[1],q[2])).toFixed(1)} times better.`};
+  setTimeout(step,30)}
+// --- 3. lemma --------------------------------------------------------------------
+function lemma(){const t=+$('T').value,s=+$('S').value,p=sig(s),m=p*(1-p),f=u=>p*lse(-u)+(1-p)*lse(u),g=Math.abs(sig(t)-p),ex=Math.max(f(t)-f(s),0),b=2*g*g/m,ok=g/m<=.75;
+  $('oT').textContent=t.toFixed(2).replace('-','−');$('oS').textContent=s.toFixed(1).replace('-','−');
+  const W=500,H=320,x=u=>40+(u+6)/12*446,y=v=>270-v/.26*250;let o='',z=null;
+  for(let u=-6;u<=6.001;u+=.05){const k=Math.abs(sig(u)-p)/m<=.75;if(k&&z===null)z=u;if((!k||u>5.97)&&z!==null){o+=`<rect x="${x(z)}" y="${y(.26)}" width="${x(u)-x(z)}" height="250" fill="var(--avg)" opacity=".09"/><text x="${(x(z)+x(u))/2}" y="14" text-anchor="middle">condition true</text>`;break}}
+  for(const v of[0,.1,.2])o+=`<line x1="40" x2="486" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="32" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  for(let u=-6;u<=6;u+=2)o+=`<text x="${x(u)}" y="290" text-anchor="middle">${String(u).replace('-','−')}</text>`;o+=`<text x="263" y="312" text-anchor="middle">θ</text>`;
+  const A=[],B=[];for(let u=-6;u<=6.001;u+=.05){A.push([x(u),y(sig(u)*(1-sig(u)))]);B.push([x(u),y(m*Math.exp(-Math.abs(u-s)))])}
+  o+=poly(B,'--mut',1.6,'stroke-dasharray="5 4"')+poly(A,'--avg',2.5);
+  o+=`<line x1="${x(s)}" x2="${x(s)}" y1="${y(0)}" y2="${y(m)}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${x(s)}" y="${y(.006)}" dx="5" style="fill:var(--ink);font-style:italic">θ*</text><circle cx="${x(t)}" cy="${y(sig(t)*(1-sig(t)))}" r="6" fill="var(--last)" stroke="var(--bg)" stroke-width="2"/>`;
+  $('curv').innerHTML=o;const r=(a,v)=>`<tr><td>${a}</td><td>${v}</td></tr>`;
+  $('tab').innerHTML=r('Curvature at the minimum, <span class="f">μ = f″(θ*)</span>',m.toFixed(3))+r('Condition <span class="f">|f′(θ)| / μ</span> (at most 0.75)',(g/m).toFixed(2))+r('Excess risk <span class="f">f(θ) − f(θ*)</span>',ex.toFixed(4))+r('Bound <span class="f">2 f′(θ)² / μ</span>',b.toFixed(4));
+  $('r3').textContent=ok?'The condition holds, and the bound is above the excess risk, as the lemma says.':ex>b?'The condition fails, and here the bound is false: the gradient no longer tells how far we are.':'The condition fails: the lemma says nothing here, although the bound happens to hold.'}
+// --- controls ------------------------------------------------------------------------
+function labels(){$('oN').textContent=Nof().toLocaleString('en');const c=Cof();$('oC').textContent=c==1?'that of the theorem':`${c<1?c.toFixed(2):c<10?c.toFixed(1):c.toFixed(0)} × the theorem`;$('oM').textContent=mu.toFixed(3)}
+let tm;function change(e){if(e&&e.target.id=='M')build(+$('M').value);labels();clearTimeout(tm);tm=setTimeout(()=>{newRun();if(!e||e.target.id!='N')rates()},180)}
+for(const i of['N','C','M'])$(i).oninput=change;for(const i of['T','S'])$(i).oninput=lemma;
+$('brk').onclick=()=>{$('S').value=2.5;$('T').value=6;lemma()};$('run').onclick=newRun;$('th').onclick=()=>{$('C').value=0;change()};
+matchMedia('(prefers-color-scheme:dark)').onchange=()=>{background();draw(run.p.length)};let ow=innerWidth;onresize=()=>{if(innerWidth!==ow){ow=innerWidth;cancelAnimationFrame(raf);background();draw(run.p.length)}};
+build(1);labels();newRun();rates();lemma();
+</script>
+</body>
+</html>
