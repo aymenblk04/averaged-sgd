@@ -4,6 +4,11 @@ Can an algorithm that reads each observation once learn at the best rate, withou
 
 **[Open the interactive demo](https://aymenblk04.github.io/averaged-sgd/)**
 
+[![300 runs of stochastic gradient descent in a valley, and the averages of their paths](docs/preview.png)](https://aymenblk04.github.io/averaged-sgd/)
+
+*The demo: 300 runs go down the same risk. Orange: where each run is now. Blue: the average of its path.
+You choose the step, the curvature, the number of observations and the starting point.*
+
 This repository illustrates a theorem of Francis Bach (2014) on logistic regression, with an
 interactive demo, simulations and a [complete proof](theory/analysis.pdf).
 It extends a presentation I gave of the article in a course on high-dimensional learning.
@@ -104,9 +109,20 @@ python simulations/check_theory.py
 python simulations/figures.py
 ```
 
+To open the demo locally, then to test its computations (Node 22):
+
+```bash
+python -m http.server -d docs
+```
+
+```bash
+node --test tests/test_core.mjs
+```
+
 | Path | Content |
 |---|---|
-| `docs/index.html` | Interactive demo, one file, nothing to install |
+| `docs/` | Interactive demo: `core.js` computes, `scene.js` draws in 3D, `app.js` is the page |
+| `simulations/site.py` | Writes the results of the study for the demo |
 | `simulations/problem.py` | Logistic regression with exact risk, and the algorithm |
 | `simulations/check_theory.py` | Numerical check of each inequality of the note, and the quadratic model |
 | `theory/` | Proofs, PDF and LaTeX source |
